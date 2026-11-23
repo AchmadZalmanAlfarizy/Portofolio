@@ -26,17 +26,7 @@ export default function Navbar() {
       className="fixed top-0 w-full bg-slate-950/95 backdrop-blur-sm z-50 border-b border-slate-800"
     >
       <div className="section-container py-3.5">
-        <div className="flex items-center justify-between">
-          <motion.a
-            href="#home"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="text-2xl font-bold bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent cursor-pointer"
-          >
-            AZ
-          </motion.a>
-
+        <div className="flex items-center justify-end lg:justify-center">
           {/* Desktop Menu */}
           <div className="hidden lg:flex items-center gap-6">
             {navItems.map((item, index) => (

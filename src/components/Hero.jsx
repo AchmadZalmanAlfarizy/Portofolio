@@ -1,11 +1,31 @@
-import { useEffect, useState } from 'react';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import {
+  motion,
+  AnimatePresence,
+  useReducedMotion,
+  useMotionValue,
+  useSpring,
+  useScroll,
+  useTransform,
+} from 'framer-motion';
 import { ArrowRight, Download } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
+
+const BIG_WORD = 'PORTFOLIO';
+
+// soft blue -> cyan tint across the big letters (solid colours = cheap to render)
+const bigLetterColor = (i) => {
+  const t = i / (BIG_WORD.length - 1);
+  const from = [191, 219, 254];
+  const to = [165, 243, 252];
+  const c = from.map((f, k) => Math.round(f + (to[k] - f) * t));
+  return `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+};
 
 export default function Hero() {
   const { t } = useLanguage();
   const reduceMotion = useReducedMotion();
+  const sectionRef = useRef(null);
   const roles = t.hero.roles || [];
   const [roleIndex, setRoleIndex] = useState(0);
 
@@ -15,129 +35,168 @@ export default function Hero() {
     return () => clearInterval(timer);
   }, [roles.length]);
 
-  const textVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: (i) => ({
-      opacity: 1,
-      y: 0,
-      transition: { delay: i * 0.1, duration: 0.5 },
-    }),
+  /* ---- Parallax: mouse (desktop only) + gentle scroll ---- */
+  const mouseX = useMotionValue(0);
+  const smoothX = useSpring(mouseX, { stiffness: 60, damping: 20, mass: 0.6 });
+  const textX = useTransform(smoothX, (v) => v * -28);
+  const personX = useTransform(smoothX, (v) => v * 12);
+
+  const { scrollYProgress } = useScroll({ target: sectionRef, offset: ['start start', 'end start'] });
+  const textScrollY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 140]);
+  const personScrollY = useTransform(scrollYProgress, [0, 1], [0, reduceMotion ? 0 : 50]);
+
+  useEffect(() => {
+    if (reduceMotion) return undefined;
+    const onMove = (e) => {
+      if (e.pointerType !== 'mouse') return;
+      mouseX.set(e.clientX / window.innerWidth - 0.5);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => window.removeEventListener('pointermove', onMove);
+  }, [mouseX, reduceMotion]);
+
+  const fadeUp = (delay) => ({
+    initial: { opacity: 0, y: 18 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.6, delay, ease: 'easeOut' },
+  });
+
+  const letterVariants = {
+    hidden: reduceMotion ? { opacity: 0 } : { y: '105%', opacity: 0 },
+    visible: { y: 0, opacity: 1, transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } },
   };
 
   return (
     <section
       id="home"
-      className="min-h-screen flex items-center justify-center pt-20 relative overflow-hidden"
+      ref={sectionRef}
+      className="relative min-h-[100svh] overflow-hidden"
     >
-      {/* Background Elements */}
-      <div className="absolute inset-0 -z-10">
-        <div className="absolute top-20 right-10 w-72 h-72 bg-blue-600/10 rounded-full blur-3xl" />
-        <div className="absolute bottom-20 left-10 w-72 h-72 bg-cyan-600/10 rounded-full blur-3xl" />
-      </div>
+      {/* Ambient glow */}
+      <div
+        className="absolute inset-0 -z-10 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(60% 50% at 50% 42%, rgba(37,99,235,0.22) 0%, rgba(37,99,235,0) 70%), radial-gradient(40% 35% at 85% 90%, rgba(6,182,212,0.12) 0%, rgba(6,182,212,0) 70%)',
+        }}
+      />
 
-      <div className="section-container">
-        <div className="flex flex-col-reverse md:flex-row gap-12 items-center">
-          {/* Text Content */}
-          <motion.div initial="hidden" animate="visible" className="flex-1">
+      {/* Giant word BEHIND the person */}
+      <motion.div
+        aria-hidden="true"
+        style={{ x: reduceMotion ? 0 : textX, y: textScrollY }}
+        className="absolute inset-x-0 top-[43svh] sm:top-[34svh] -translate-y-1/2 z-0 flex justify-center pointer-events-none select-none will-change-transform"
+      >
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={{ visible: { transition: { staggerChildren: 0.06, delayChildren: 0.15 } } }}
+          className="flex whitespace-nowrap font-extrabold leading-[0.9] tracking-tighter text-[clamp(2.4rem,14.5vw,15rem)]"
+        >
+          {BIG_WORD.split('').map((ch, i) => (
+            <span key={i} className="inline-block overflow-hidden pb-[0.06em]">
+              <motion.span variants={letterVariants} className="inline-block" style={{ color: bigLetterColor(i) }}>
+                {ch}
+              </motion.span>
+            </span>
+          ))}
+        </motion.div>
+      </motion.div>
+
+      {/* Person cutout (transparent PNG) */}
+      <motion.div
+        style={{ x: reduceMotion ? 0 : personX, y: personScrollY }}
+        className="absolute top-[27svh] sm:top-[16svh] lg:top-[14svh] left-1/2 -translate-x-1/2 z-10 pointer-events-none will-change-transform"
+      >
+        {/* Tall cutout, deliberately taller than the screen: legs are cropped so it reads as a big waist-up portrait */}
+        <motion.img
+          src="/zalman-cutout.webp"
+          alt="Achmad Zalman Alfarizy"
+          width="596"
+          height="1647"
+          initial={{ opacity: 0, y: 50, scale: 0.97 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 1, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="block h-[100svh] sm:h-[125svh] lg:h-[135svh] w-auto max-w-none"
+          draggable="false"
+        />
+      </motion.div>
+
+      {/* Readability gradient at the bottom */}
+      <div className="absolute bottom-0 inset-x-0 h-[46%] sm:h-[38%] bg-gradient-to-t from-slate-950 via-slate-950/85 to-transparent z-20 pointer-events-none" />
+
+      {/* Foreground content */}
+      <div className="section-container relative z-30 min-h-[100svh] flex flex-col justify-between pt-24 sm:pt-28 pb-8 sm:pb-12">
+        {/* Top: role label */}
+        <div className="flex flex-col items-start gap-3">
+          <motion.p {...fadeUp(0.5)} className="text-xs sm:text-sm uppercase tracking-[0.22em] text-gray-400">
+            {t.hero.greeting}
+          </motion.p>
+          <motion.div {...fadeUp(0.6)}>
+            <div className="inline-flex items-center gap-3 px-4 h-10 sm:h-11 rounded-full border border-cyan-500/25 bg-slate-900/60 backdrop-blur-md">
+              <span className="relative flex h-2.5 w-2.5">
+                <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-60 animate-ping" />
+                <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
+              </span>
+              <span className="relative inline-block h-6 min-w-[10.5rem] sm:min-w-[11.5rem] overflow-hidden text-sm sm:text-base font-semibold">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={roleIndex}
+                    initial={reduceMotion ? { opacity: 0 } : { y: 18, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={reduceMotion ? { opacity: 0 } : { y: -18, opacity: 0 }}
+                    transition={{ duration: 0.35, ease: 'easeOut' }}
+                    className="absolute inset-0 whitespace-nowrap text-cyan-300"
+                  >
+                    {roles[roleIndex]}
+                  </motion.span>
+                </AnimatePresence>
+              </span>
+            </div>
+          </motion.div>
+        </div>
+
+        {/* Bottom: name + description + buttons */}
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 text-center lg:text-left">
+          <div className="max-w-xl mx-auto lg:mx-0">
             <motion.h1
-              custom={1}
-              variants={textVariants}
-              className="text-3xl sm:text-4xl md:text-6xl font-bold mb-4 leading-tight"
+              {...fadeUp(0.7)}
+              className="text-2xl sm:text-4xl lg:text-5xl font-bold leading-tight"
             >
-              {t.hero.greeting}{' '}
               <span className="bg-gradient-to-r from-blue-400 to-cyan-400 bg-clip-text text-transparent">
                 Achmad Zalman Alfarizy
               </span>
             </motion.h1>
-
-            <motion.p
-              custom={2}
-              variants={textVariants}
-              className="text-lg sm:text-xl text-gray-300 mb-6 font-medium"
-            >
+            <motion.p {...fadeUp(0.8)} className="mt-3 text-sm sm:text-base text-gray-300 font-medium">
               {t.hero.role}
             </motion.p>
-
-            {/* Rotating role pill */}
-            <motion.div custom={2.5} variants={textVariants} className="mb-6">
-              <div className="inline-flex items-center gap-3 px-4 h-11 rounded-full border border-cyan-500/20 bg-slate-900/50 backdrop-blur-md shadow-lg shadow-cyan-900/10">
-                <span className="relative flex h-2.5 w-2.5">
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-60 animate-ping" />
-                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
-                </span>
-                <span className="relative inline-block h-6 min-w-[11.5rem] overflow-hidden text-sm sm:text-base font-semibold">
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.span
-                      key={roleIndex}
-                      initial={reduceMotion ? { opacity: 0 } : { y: 18, opacity: 0, filter: 'blur(4px)' }}
-                      animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
-                      exit={reduceMotion ? { opacity: 0 } : { y: -18, opacity: 0, filter: 'blur(4px)' }}
-                      transition={{ duration: 0.35, ease: 'easeOut' }}
-                      className="absolute inset-0 whitespace-nowrap bg-gradient-to-r from-blue-300 to-cyan-300 bg-clip-text text-transparent"
-                    >
-                      {roles[roleIndex]}
-                    </motion.span>
-                  </AnimatePresence>
-                </span>
-              </div>
-            </motion.div>
-
-            <motion.p
-              custom={3}
-              variants={textVariants}
-              className="text-gray-400 text-sm sm:text-lg leading-relaxed mb-8"
-            >
+            <motion.p {...fadeUp(0.9)} className="mt-3 hidden lg:block text-sm text-gray-400 leading-relaxed">
               {t.hero.description}
             </motion.p>
+          </div>
 
-            <motion.div
-              custom={4}
-              variants={textVariants}
-              className="flex flex-col sm:flex-row gap-4"
+          <motion.div {...fadeUp(1)} className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto sm:mx-auto lg:mx-0">
+            <motion.a
+              href="#projects"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              className="btn-primary w-full sm:w-auto flex items-center justify-center gap-2 group shadow-lg shadow-blue-600/20"
             >
-              <motion.a
-                href="#projects"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
-                className="btn-primary w-full sm:w-auto flex items-center justify-center gap-2 group shadow-lg shadow-blue-600/20"
-              >
-                {t.hero.viewProjects}
-                <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
-              </motion.a>
-              <motion.a
-                href="/CV_ACHMAD_ZALMAN_ALFARIZY.pdf"
-                download="CV_ACHMAD_ZALMAN_ALFARIZY.pdf"
-                target="_blank"
-                rel="noopener noreferrer"
-                whileHover={{ scale: 1.02 }}
-                whileTap={{ scale: 0.97 }}
-                className="btn-secondary w-full sm:w-auto flex items-center justify-center gap-2 shadow-lg shadow-blue-900/10"
-              >
-                <Download size={20} />
-                {t.hero.downloadCv}
-              </motion.a>
-            </motion.div>
-          </motion.div>
-
-          {/* Profile Image with Gentle Interactive Hover */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.25, duration: 0.55 }}
-            className="flex justify-center flex-1"
-          >
-            <motion.div
-              whileHover={{ scale: 1.03 }}
-              transition={{ duration: 0.3 }}
-              className="relative w-64 h-64 sm:w-80 sm:h-80 md:w-96 md:h-96"
+              {t.hero.viewProjects}
+              <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
+            </motion.a>
+            <motion.a
+              href="/CV_ACHMAD_ZALMAN_ALFARIZY.pdf"
+              download="CV_ACHMAD_ZALMAN_ALFARIZY.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.97 }}
+              className="btn-secondary w-full sm:w-auto flex items-center justify-center gap-2 shadow-lg shadow-blue-900/10"
             >
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-600 to-cyan-600 rounded-3xl blur-3xl opacity-35 animate-pulse" />
-              <div className="relative w-full h-full bg-gradient-to-br from-blue-600 to-cyan-600 rounded-3xl p-1 overflow-hidden shadow-2xl">
-                <div className="w-full h-full bg-slate-950 rounded-[22px] flex items-center justify-center overflow-hidden">
-                  <img src="/zalmanfoto.jpeg?v=2" alt="Achmad Zalman Alfarizy" className="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-105" />
-                </div>
-              </div>
-            </motion.div>
+              <Download size={20} />
+              {t.hero.downloadCv}
+            </motion.a>
           </motion.div>
         </div>
       </div>
