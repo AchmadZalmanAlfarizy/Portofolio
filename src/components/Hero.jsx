@@ -280,7 +280,7 @@ export default function Hero() {
               <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
             </motion.a>
             <motion.a
-              href="/CV_ACHMAD_ZALMAN_ALFARIZY.pdf"
+              href="/CV_ACHMAD_ZALMAN_ALFARIZY.pdf?v=2"
               download="CV_ACHMAD_ZALMAN_ALFARIZY.pdf"
               target="_blank"
               rel="noopener noreferrer"

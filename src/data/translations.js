@@ -242,6 +242,22 @@ export const translations = {
       },
       items: [
         {
+          id: 'linkit-360',
+          category: 'work',
+          title: 'Fullstack Web Developer (Internship)',
+          company: 'LinkIT 360',
+          period: 'Desember 2025 – Maret 2026',
+          badge: 'Pengalaman Kerja',
+          description:
+            'Merancang arsitektur dan mengintegrasikan layanan backend dalam transisi dari PHP (Laravel) ke Rust untuk meningkatkan kecepatan eksekusi, sekaligus mengelola manajemen tugas dan Agile sprint melalui Jira.',
+          points: [
+            'Merancang arsitektur dan mengintegrasikan layanan backend yang bertransisi dari PHP (Laravel) ke Rust untuk memastikan sinkronisasi data, kompatibilitas API, dan peningkatan kecepatan eksekusi.',
+            'Mengelola manajemen tugas (task management), pelacakan bug (bug tracking), dan perencanaan Agile sprint di Jira untuk menyelaraskan target teknis dengan milestone proyek.',
+            'Key Impact: Mempercepat response time API backend dan throughput sistem melalui integrasi modul legacy PHP (Laravel) ke layanan Rust berperforma tinggi, sekaligus mempertahankan 100% ketepatan waktu penyelesaian sprint melalui alur kerja Jira yang terstruktur.',
+          ],
+          skills: ['Rust', 'Laravel', 'PHP', 'Backend Integration', 'REST API', 'Jira', 'Agile Sprint'],
+        },
+        {
           id: 'dsm-group',
           category: 'work',
           title: 'Fullstack Developer (Internship)',
@@ -616,6 +632,22 @@ export const translations = {
         organization: 'Organizational Leadership',
       },
       items: [
+        {
+          id: 'linkit-360',
+          category: 'work',
+          title: 'Fullstack Web Developer (Internship)',
+          company: 'LinkIT 360',
+          period: 'December 2025 – March 2026',
+          badge: 'Work Experience',
+          description:
+            'Architected and integrated high-performance backend services transitioning from PHP (Laravel) to Rust while overseeing Agile sprint planning and task tracking in Jira.',
+          points: [
+            'Architected and integrated backend services transitioning from PHP (Laravel) to Rust, ensuring seamless data synchronization, API compatibility, and enhanced execution speed.',
+            'Oversaw task management, bug tracking, and Agile sprint planning in Jira, aligning technical deliverables with project milestones.',
+            'Key Impact: Accelerated backend API response times and system throughput by successfully integrating legacy PHP (Laravel) modules into high-performance Rust services, while maintaining 100% on-time sprint delivery through structured Jira workflow management.',
+          ],
+          skills: ['Rust', 'Laravel', 'PHP', 'Backend Integration', 'REST API', 'Jira', 'Agile Sprint'],
+        },
         {
           id: 'dsm-group',
           category: 'work',
